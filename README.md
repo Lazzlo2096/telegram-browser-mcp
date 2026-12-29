@@ -1,8 +1,8 @@
 # Telegram Browser MCP
 
-Local read configuration uses `TG_READ_MODE=all` by default, allowing reads of any accessible chat by numeric ID. Set `TG_READ_MODE=allowlist` to require membership in `TG_ALLOWED_CHAT_IDS`. In all mode, collection requires explicit `chatIds` so it does not silently scan the entire account. Sending is independent of this setting.
+Local read configuration uses `TG_READ_MODE=all` by default, allowing reads of any accessible chat by numeric ID. Set `TG_READ_MODE=allowlist` to require membership in `TG_READ_ALLOWED_CHAT_IDS`. In all mode, collection requires explicit `chatIds` so it does not silently scan the entire account. Sending is independent of this setting.
 
-The local `send_message` tool accepts `chatId` and `text`. Sending is available to any chat accessible to the logged-in account, independently of `TG_ALLOWED_CHAT_IDS`, which still controls reads. The tool verifies the open chat ID before submitting. If submission is uncertain, check Telegram before retrying to avoid duplicates.
+The local `send_message` tool accepts `chatId` and `text`. Sending is available to any chat accessible to the logged-in account, independently of `TG_READ_ALLOWED_CHAT_IDS`, which still controls reads. The tool verifies the open chat ID before submitting. If submission is uncertain, check Telegram before retrying to avoid duplicates.
 
 Unofficial local **read-only MCP for Telegram Web A**: selected chats, history, native search, post comments, photos/files, deterministic multi-chat collection, message context and persistent local conversation history. No Telegram API registration. Your authorized dedicated browser profile stays on your computer.
 
@@ -64,7 +64,7 @@ Add ONE ordinary stdio server alongside your other MCPs. Replace the two absolut
       "args": ["/absolute/path/telegram-browser-mcp/src/cli.mjs", "serve", "--config", "/absolute/path/to/mcp.json"],
       "env": {
         "TG_PROXY": "http://127.0.0.1:10808",
-        "TG_ALLOWED_CHAT_IDS": "321,-100123"
+        "TG_READ_ALLOWED_CHAT_IDS": "321,-100123"
       }
     }
   }
@@ -85,7 +85,7 @@ Tell the agent **“add @some_username”** or give `https://t.me/some_username`
 
 1. Call `resolve_chat({"username":"@some_username"})`.
 2. Receive the numeric ID only after official profile + selected header identity checks. No messages are captured and no read access is granted.
-3. Because YOU requested the addition, append that ID to `TG_ALLOWED_CHAT_IDS`, preserving all existing entries; reconnect/reload.
+3. Because YOU requested the addition, append that ID to `TG_READ_ALLOWED_CHAT_IDS`, preserving all existing entries; reconnect/reload.
 4. Read normally by that ID or a unique cached native Telegram display name.
 
 Persistent permissions use **IDs**, not usernames: a public handle can be renamed/reassigned to a different person. The resolver never writes settings, silently grants access, searches unrelated chats or follows handles found in messages. A profile lookup may still update Telegram's read state through normal navigation.
@@ -111,7 +111,7 @@ For inline authentication, URL-percent-encode special characters in the username
 ```json
 "env": {
   "TG_PROXY": "https://alice:p%40ss%3Aword@proxy.example:8443",
-  "TG_ALLOWED_CHAT_IDS": "321"
+  "TG_READ_ALLOWED_CHAT_IDS": "321"
 }
 ```
 
@@ -122,7 +122,7 @@ Alternatively keep credentials in separate fields (literal password; whitespace 
   "TG_PROXY": "https://proxy.example:8443",
   "TG_PROXY_USERNAME": "alice",
   "TG_PROXY_PASSWORD": "p@ss:word",
-  "TG_ALLOWED_CHAT_IDS": "321"
+  "TG_READ_ALLOWED_CHAT_IDS": "321"
 }
 ```
 

@@ -54,7 +54,7 @@ test('CLI clears diagnostics before Playwright initializes while preserving ordi
       if (process.env[key] !== undefined) throw new Error('UNSAFE_DIAGNOSTIC_ENVIRONMENT:' + key);
     }
     if (process.env.DIAGNOSTIC_TEST_ORDINARY !== 'retained'
-      || process.env.TG_ALLOWED_CHAT_IDS !== '321,-100123'
+      || process.env.TG_READ_ALLOWED_CHAT_IDS !== '321,-100123'
       || process.env.PLAYWRIGHT_BROWSERS_PATH !== 'synthetic-browser-cache') throw new Error('ORDINARY_ENVIRONMENT_CHANGED');
     process.stdout.write('PLAYWRIGHT_INITIALIZED_WITH_SAFE_ENV\\n');
     export const chromium = {};
@@ -76,7 +76,7 @@ test('CLI clears diagnostics before Playwright initializes while preserving ordi
     CHROME_LOG_FILE: join(root, 'chrome.log'),
     npm_config_pwdebug: 'console', npm_package_config_pwdebug: '1',
     npm_config_pwdebugimpl: '1', npm_package_config_pwdebugimpl: '1',
-    DIAGNOSTIC_TEST_ORDINARY: 'retained', TG_ALLOWED_CHAT_IDS: '321,-100123',
+    DIAGNOSTIC_TEST_ORDINARY: 'retained', TG_READ_ALLOWED_CHAT_IDS: '321,-100123',
     PLAYWRIGHT_BROWSERS_PATH: 'synthetic-browser-cache',
   }));
   assert.ifError(result.error);
@@ -95,7 +95,7 @@ test('diagnostic cleanup preserves stdio MCP settings and quiet browser-free loc
     env: environment({
       DEBUG: 'pw:*', DEBUG_FILE: debugFile, PWDEBUG: '1', PWDEBUGIMPL: '1',
       CHROME_LOG_FILE: join(root, 'chrome.log'), npm_config_pwdebug: 'console',
-      TG_DATA_DIR: data, TG_DOWNLOADS_DIR: join(root, 'downloads'), TG_ALLOWED_CHAT_IDS: '321,-100123',
+          TG_DATA_DIR: data, TG_DOWNLOADS_DIR: join(root, 'downloads'), TG_READ_MODE: 'allowlist', TG_READ_ALLOWED_CHAT_IDS: '321,-100123',
     }),
   });
   let stderr = '';

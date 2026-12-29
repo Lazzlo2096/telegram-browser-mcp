@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { loadRuntimeConfig, mcpEntryEnvironment } from '../src/runtime-config.mjs';
 
 test('explicit MCP config strips every inherited TG setting while preserving OS context', () => {
-  const ambient = { PATH: '/bin', HOME: '/example', TG_ALLOWED_CHAT_IDS: '999', TG_PROXY: 'bad', TG_BROWSER: 'wrong', TG_PROFILE_DIR: '../unsafe', TG_UNRECOGNIZED: 'ambient' };
-  const env = mcpEntryEnvironment({ env: { TG_PROXY: 'http://127.0.0.1:10808', TG_ALLOWED_CHAT_IDS: '321' } }, ambient);
-  assert.deepEqual(env, { PATH: '/bin', HOME: '/example', TG_PROXY: 'http://127.0.0.1:10808', TG_ALLOWED_CHAT_IDS: '321' });
+  const ambient = { PATH: '/bin', HOME: '/example', TG_READ_ALLOWED_CHAT_IDS: '999', TG_PROXY: 'bad', TG_BROWSER: 'wrong', TG_PROFILE_DIR: '../unsafe', TG_UNRECOGNIZED: 'ambient' };
+  const env = mcpEntryEnvironment({ env: { TG_PROXY: 'http://127.0.0.1:10808', TG_READ_ALLOWED_CHAT_IDS: '321' } }, ambient);
+  assert.deepEqual(env, { PATH: '/bin', HOME: '/example', TG_PROXY: 'http://127.0.0.1:10808', TG_READ_ALLOWED_CHAT_IDS: '321' });
   const config = loadRuntimeConfig(env);
   assert.equal(config.browser, 'chromium');
   assert.deepEqual(config.allowedChatIds, ['321']);

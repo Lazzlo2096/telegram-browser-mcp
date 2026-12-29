@@ -15,7 +15,7 @@ test('platform defaults keep profile data persistent and downloads temporary wit
 });
 
 test('MCP env is the configuration: exact string IDs, proxy and independent browser profiles', () => {
-  const config = loadRuntimeConfig({ TG_ALLOWED_CHAT_IDS: '321, -100123,321,9007199254740993', TG_PROXY: 'http://127.0.0.1:10808', TG_PROXY_USERNAME: 'local-proxy-user', TG_PROXY_PASSWORD: ' whitespace matters ', TG_BROWSER: 'chrome' });
+  const config = loadRuntimeConfig({ TG_READ_ALLOWED_CHAT_IDS: '321, -100123,321,9007199254740993', TG_PROXY: 'http://127.0.0.1:10808', TG_PROXY_USERNAME: 'local-proxy-user', TG_PROXY_PASSWORD: ' whitespace matters ', TG_BROWSER: 'chrome' });
   assert.deepEqual(config.allowedChatIds, ['321', '-100123', '9007199254740993']);
   assert.equal(config.proxy.password, ' whitespace matters ');
   assert.match(config.profileDir, /profile-chrome$/);
@@ -25,8 +25,8 @@ test('MCP env is the configuration: exact string IDs, proxy and independent brow
 test('no allowlist means no grants and malformed lists never become guessed IDs', () => {
   assert.deepEqual(loadRuntimeConfig({}).allowedChatIds, []);
   assert.throws(() => validateReaderPolicy({ allowedChatIds: [] }), /READ_NOT_AUTHORIZED/);
-  for (const value of ['0', '+321', '321,,999', 'name', '321.1', '321_22', '[321]', '321,']) assert.throws(() => loadRuntimeConfig({ TG_ALLOWED_CHAT_IDS: value }), /READ_NOT_AUTHORIZED/);
-  assert.throws(() => loadRuntimeConfig({ TG_ALLOWED_CHAT_IDS: 321 }), /READ_NOT_AUTHORIZED/);
+  for (const value of ['0', '+321', '321,,999', 'name', '321.1', '321_22', '[321]', '321,']) assert.throws(() => loadRuntimeConfig({ TG_READ_ALLOWED_CHAT_IDS: value }), /READ_NOT_AUTHORIZED/);
+  assert.throws(() => loadRuntimeConfig({ TG_READ_ALLOWED_CHAT_IDS: 321 }), /READ_NOT_AUTHORIZED/);
 });
 
 test('configuration rejects arbitrary executables, relative paths and authenticated SOCKS', () => {

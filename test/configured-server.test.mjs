@@ -15,7 +15,7 @@ test('configured stdio entry reads MCP env, ignores hidden policy files and open
   const root = await mkdtemp(join(await realpath(tmpdir()), 'telegram-browser-config-'));
   const data = join(root, 'data'), downloads = join(root, 'downloads');
   // These accidental inherited values must NOT become settings in --config mode.
-  const inherited = { TG_ALLOWED_CHAT_IDS: '999', TG_PROXY: 'not-a-proxy', TG_BROWSER: 'arbitrary.exe', TG_PROFILE_DIR: '../wrong' };
+  const inherited = { TG_READ_ALLOWED_CHAT_IDS: '999', TG_PROXY: 'not-a-proxy', TG_BROWSER: 'arbitrary.exe', TG_PROFILE_DIR: '../wrong' };
   // Model app-created storage, not the token-dependent owner of plain mkdir.
   await ensurePrivateDirectory(join(data, 'private'));
   await writeFile(join(data, 'private/reader-policy.json'), JSON.stringify({ allowedChatIds: ['999'] }));
@@ -23,7 +23,7 @@ test('configured stdio entry reads MCP env, ignores hidden policy files and open
   const path = join(root, 'mcp.json');
   await writeFile(path, JSON.stringify({ mcpServers: {
     unrelated: { env: { SECRET: 'OTHER-SERVER-SECRET' } },
-    'telegram-browser': { command: 'node', args: ['example'], env: { TG_DATA_DIR: data, TG_DOWNLOADS_DIR: downloads, TG_ALLOWED_CHAT_IDS: '321,-100123' } },
+    'telegram-browser': { command: 'node', args: ['example'], env: { TG_DATA_DIR: data, TG_DOWNLOADS_DIR: downloads, TG_READ_MODE: 'allowlist', TG_READ_ALLOWED_CHAT_IDS: '321,-100123' } },
   } }));
   const transport = new StdioClientTransport({ command: process.execPath, args: [fileURLToPath(new URL('../src/cli.mjs', import.meta.url)), 'serve', '--config', path], env: inherited, stderr: 'pipe' });
   let stderr = '';
@@ -31,7 +31,7 @@ test('configured stdio entry reads MCP env, ignores hidden policy files and open
   const client = new Client({ name: 'config-test', version: '1' });
   t.after(async () => { await client.close(); await rm(root, { recursive: true, force: true }); });
   await client.connect(transport);
-  assert.equal((await client.listTools()).tools.length, 10);
+  assert.equal((await client.listTools()).tools.length, 11);
   assert.equal(client.getServerVersion().name, 'telegram-browser-mcp');
   assert.equal(client.getServerVersion().version, '0.8.3');
   const result = await client.callTool({ name: 'list_allowed_chats', arguments: {} });
@@ -46,7 +46,7 @@ test('configured stdio entry reads MCP env, ignores hidden policy files and open
 
 test('configured TEMP destination saves original bytes outside profile data', async t => {
   const root = await mkdtemp(join(await realpath(tmpdir()), 'telegram-browser-export-'));
-  const config = loadRuntimeConfig({ TG_DATA_DIR: join(root, 'persistent'), TG_DOWNLOADS_DIR: join(root, 'temporary', 'downloads'), TG_ALLOWED_CHAT_IDS: '321' });
+  const config = loadRuntimeConfig({ TG_DATA_DIR: join(root, 'persistent'), TG_DOWNLOADS_DIR: join(root, 'temporary', 'downloads'), TG_READ_ALLOWED_CHAT_IDS: '321' });
   await ensurePrivateDirectory(config.dataDir);
   await ensurePrivateDirectory(join(config.dataDir, 'private'));
   const bytes = Buffer.from('untrusted file; never execute');

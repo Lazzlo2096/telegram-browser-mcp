@@ -12,7 +12,7 @@ test('default mode permits valid numeric chat IDs without an allowlist', () => {
 
 test('allowlist mode requires explicit IDs and rejects other chats', () => {
   assert.throws(() => readerPolicy(loadRuntimeConfig({ TG_READ_MODE: 'allowlist' })), /READ_NOT_AUTHORIZED/);
-  const policy = readerPolicy(loadRuntimeConfig({ TG_READ_MODE: 'allowlist', TG_ALLOWED_CHAT_IDS: '123' }));
+  const policy = readerPolicy(loadRuntimeConfig({ TG_READ_MODE: 'allowlist', TG_READ_ALLOWED_CHAT_IDS: '123' }));
   assert.equal(canRead(policy, '123'), true);
   assert.equal(canRead(policy, '456'), false);
   assert.throws(() => loadRuntimeConfig({ TG_READ_MODE: 'invalid' }), /INVALID_CONFIGURATION/);

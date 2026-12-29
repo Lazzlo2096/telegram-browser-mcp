@@ -4,7 +4,7 @@ import { realpathSync } from 'node:fs';
 import { isAbsolute, join, win32, posix } from 'node:path';
 import { normalizeProxy } from './proxy-config.mjs';
 
-const settings = new Set(['TG_READ_MODE', 'TG_ALLOWED_CHAT_IDS', 'TG_PROXY', 'TG_PROXY_USERNAME', 'TG_PROXY_PASSWORD', 'TG_BROWSER', 'TG_DATA_DIR', 'TG_PROFILE_DIR', 'TG_DOWNLOADS_DIR']);
+const settings = new Set(['TG_READ_MODE', 'TG_READ_ALLOWED_CHAT_IDS', 'TG_PROXY', 'TG_PROXY_USERNAME', 'TG_PROXY_PASSWORD', 'TG_BROWSER', 'TG_DATA_DIR', 'TG_PROFILE_DIR', 'TG_DOWNLOADS_DIR']);
 // --config is an isolation boundary: omitted TG_* settings MUST use defaults,
 // never accidental values inherited from another harness/project or the OS.
 export function mcpEntryEnvironment(entry, inherited = process.env) {
@@ -48,9 +48,9 @@ export function loadRuntimeConfig(env = process.env) {
   const readMode = env.TG_READ_MODE ?? 'all';
   if (!['all', 'allowlist'].includes(readMode)) throw new Error('INVALID_CONFIGURATION');
   let allowedChatIds = [];
-  if (env.TG_ALLOWED_CHAT_IDS !== undefined && env.TG_ALLOWED_CHAT_IDS !== '') {
-    if (typeof env.TG_ALLOWED_CHAT_IDS !== 'string') throw new Error('READ_NOT_AUTHORIZED');
-    allowedChatIds = validateReaderPolicy({ allowedChatIds: env.TG_ALLOWED_CHAT_IDS.split(',').map(id => id.trim()) }).allowedChatIds;
+  if (env.TG_READ_ALLOWED_CHAT_IDS !== undefined && env.TG_READ_ALLOWED_CHAT_IDS !== '') {
+    if (typeof env.TG_READ_ALLOWED_CHAT_IDS !== 'string') throw new Error('READ_NOT_AUTHORIZED');
+    allowedChatIds = validateReaderPolicy({ allowedChatIds: env.TG_READ_ALLOWED_CHAT_IDS.split(',').map(id => id.trim()) }).allowedChatIds;
   }
   let proxy;
   if (env.TG_PROXY !== undefined || env.TG_PROXY_USERNAME !== undefined || env.TG_PROXY_PASSWORD !== undefined) {
