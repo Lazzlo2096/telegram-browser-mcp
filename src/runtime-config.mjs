@@ -4,7 +4,7 @@ import { realpathSync } from 'node:fs';
 import { isAbsolute, join, win32, posix } from 'node:path';
 import { normalizeProxy } from './proxy-config.mjs';
 
-const settings = new Set(['TG_ALLOWED_CHAT_IDS', 'TG_PROXY', 'TG_PROXY_USERNAME', 'TG_PROXY_PASSWORD', 'TG_BROWSER', 'TG_DATA_DIR', 'TG_PROFILE_DIR', 'TG_DOWNLOADS_DIR']);
+const settings = new Set(['TG_READ_MODE', 'TG_ALLOWED_CHAT_IDS', 'TG_PROXY', 'TG_PROXY_USERNAME', 'TG_PROXY_PASSWORD', 'TG_BROWSER', 'TG_DATA_DIR', 'TG_PROFILE_DIR', 'TG_DOWNLOADS_DIR']);
 // --config is an isolation boundary: omitted TG_* settings MUST use defaults,
 // never accidental values inherited from another harness/project or the OS.
 export function mcpEntryEnvironment(entry, inherited = process.env) {
@@ -45,6 +45,8 @@ export function loadRuntimeConfig(env = process.env) {
   const dataDir = directory(env.TG_DATA_DIR, defaults.dataDir);
   const browser = env.TG_BROWSER ?? 'chromium';
   if (!['chromium', 'chrome'].includes(browser)) throw new Error('INVALID_CONFIGURATION');
+  const readMode = env.TG_READ_MODE ?? 'all';
+  if (!['all', 'allowlist'].includes(readMode)) throw new Error('INVALID_CONFIGURATION');
   let allowedChatIds = [];
   if (env.TG_ALLOWED_CHAT_IDS !== undefined && env.TG_ALLOWED_CHAT_IDS !== '') {
     if (typeof env.TG_ALLOWED_CHAT_IDS !== 'string') throw new Error('READ_NOT_AUTHORIZED');
@@ -56,5 +58,13 @@ export function loadRuntimeConfig(env = process.env) {
       ...(env.TG_PROXY_USERNAME !== undefined ? { username: env.TG_PROXY_USERNAME } : {}),
       ...(env.TG_PROXY_PASSWORD !== undefined ? { password: env.TG_PROXY_PASSWORD } : {}) });
   }
-  return { dataDir, profileDir: directory(env.TG_PROFILE_DIR, join(dataDir, 'profile-' + browser)), downloadsDir: directory(env.TG_DOWNLOADS_DIR, defaults.downloadsDir), browser, proxy, allowedChatIds };
+  return { dataDir, profileDir: directory(env.TG_PROFILE_DIR, join(dataDir, 'profile-' + browser)), downloadsDir: directory(env.TG_DOWNLOADS_DIR, defaults.downloadsDir), browser, proxy, allowedChatIds, readMode };
+}
+
+export function readerPolicy(config) {
+  if (config.readMode === 'all') return { readMode: 'all', allowedChatIds: config.allowedChatIds };
+  return validateReaderPolicy({ allowedChatIds: config.allowedChatIds });
+}
+export function canRead(policy, id) {
+  return typeof id === 'string' && /^-?[1-9]\d{0,19}$/.test(id) && (policy.readMode === 'all' || policy.allowedChatIds.includes(id));
 }

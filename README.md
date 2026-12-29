@@ -1,5 +1,7 @@
 # Telegram Browser MCP
 
+Local read configuration uses `TG_READ_MODE=all` by default, allowing reads of any accessible chat by numeric ID. Set `TG_READ_MODE=allowlist` to require membership in `TG_ALLOWED_CHAT_IDS`. In all mode, collection requires explicit `chatIds` so it does not silently scan the entire account. Sending is independent of this setting.
+
 The local `send_message` tool accepts `chatId` and `text`. Sending is available to any chat accessible to the logged-in account, independently of `TG_ALLOWED_CHAT_IDS`, which still controls reads. The tool verifies the open chat ID before submitting. If submission is uncertain, check Telegram before retrying to avoid duplicates.
 
 Unofficial local **read-only MCP for Telegram Web A**: selected chats, history, native search, post comments, photos/files, deterministic multi-chat collection, message context and persistent local conversation history. No Telegram API registration. Your authorized dedicated browser profile stays on your computer.

@@ -1,3 +1,4 @@
+import { canRead } from './runtime-config.mjs';
 // Account-bound retrieval orchestration. No Telegram navigation or semantic LLM
 // decisions here: the external adapter owns one browser lease per online call.
 import { createHistorySession } from './history-session.mjs';
@@ -61,7 +62,7 @@ export function windowRequest(value) {
 }
 export function createHistoryService({ root, profileDir = root, config, execute, getPolicy }) {
   const session = createHistorySession({ root, profileDir });
-  const authorize = async chatIds => { const policy = await getPolicy(); if (chatIds.some(chatId => !policy.allowedChatIds.includes(chatId))) throw new Error('ACCESS_DENIED'); return policy; };
+  const authorize = async chatIds => { const policy = await getPolicy(); if (chatIds.some(chatId => !canRead(policy, chatId))) throw new Error('ACCESS_DENIED'); return policy; };
   const verifySnapshot = async snapshot => {
     const ids = [...new Set([...(snapshot.request.chatIds ?? []), ...snapshot.messages.map(m => m.chatId), ...snapshot.coverage.map(m => m.chatId)])];
     await authorize(ids);
@@ -90,6 +91,7 @@ export function createHistoryService({ root, profileDir = root, config, execute,
         expectedAccount = bound.accountId;
       }
       const policy = await getPolicy();
+      if (policy.readMode === 'all' && !args.chatIds && !previous) throw new Error('INVALID_READ_REQUEST');
       const request = previous?.request ?? { ...normalizeCollectionRequest({ ...args, chatIds: args.chatIds ?? policy.allowedChatIds }), source };
       await authorize(request.chatIds);
       if (source === 'local') {

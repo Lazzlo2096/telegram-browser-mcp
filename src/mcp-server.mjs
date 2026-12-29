@@ -1,7 +1,7 @@
 // Local stdio only. Explicit numeric allowlist; no Telegram writes or general JS.
 // Native attachments may be exported to the private local sandbox, never executed.
 import { resolve } from 'node:path';
-import { loadRuntimeConfig, validateReaderPolicy } from './runtime-config.mjs';
+import { loadRuntimeConfig, validateReaderPolicy, readerPolicy, canRead } from './runtime-config.mjs';
 export { validateReaderPolicy } from './runtime-config.mjs';
 import { fileURLToPath } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -27,7 +27,7 @@ async function browserRead({ config, policy, operation, username, chatId, limit,
   signal?.addEventListener('abort', abort, { once: true });
   try {
     if (signal?.aborted) throw new Error('READ_CANCELLED');
-    harness = await startHarness({ mode: 'telegram', profileDir: config.profileDir, proxy: config.proxy, browser: config.browser, readPolicy: { ...policy, timeoutMs: operation === 'collect_messages' ? 15_000 : 60_000 } });
+    harness = await startHarness({ mode: 'telegram', profileDir: config.profileDir, proxy: config.proxy, browser: config.browser, readPolicy: { ...policy, allowedChatIds: policy.readMode === 'all' ? [...new Set([...(policy.allowedChatIds ?? []), ...(chatId ? [chatId] : []), ...(collectionRequest?.chatIds ?? [])])] : policy.allowedChatIds, timeoutMs: operation === 'collect_messages' ? 15_000 : 60_000 } });
     if (signal?.aborted) throw new Error('READ_CANCELLED');
     const request = { username, chatId, limit, before, query, postId, messageId, attachmentIndex, mode, maxBytes, window, includeReplyTo, topicId };
     if (operation === 'resolve_chat') return await harness.resolveUsername(request);
@@ -80,7 +80,7 @@ function projectResult(value, { chatId, limit, operation, before, query, postId 
 }
 
 // Tests replace only the external browser; policy and egress always execute here.
-export function createReaderServer({ root, execute = browserRead, config, getPolicy = async () => validateReaderPolicy({ allowedChatIds: loadRuntimeConfig().allowedChatIds }) } = {}) {
+export function createReaderServer({ root, execute = browserRead, config, getPolicy = async () => readerPolicy(loadRuntimeConfig()) } = {}) {
   if (!root && !config) config = loadRuntimeConfig();
   root ??= config.dataDir;
   const history = createHistoryService({ root, profileDir: config?.profileDir ?? root, config, execute, getPolicy });
@@ -159,13 +159,13 @@ export function createReaderServer({ root, execute = browserRead, config, getPol
       try {
         const policy = await getPolicy();
         if (chat !== undefined) chatId = await resolveChatName(root, policy.allowedChatIds, chat);
-        if (!policy.allowedChatIds.includes(chatId)) throw new Error('ACCESS_DENIED');
+        if (!canRead(policy, chatId)) throw new Error('ACCESS_DENIED');
         if (busy) throw new Error('READER_BUSY');
         busy = true;
         try {
           const data = await execute({ root, config, policy, operation, chatId, limit, before, query, postId, signal: extra.signal });
           if (extra.signal?.aborted) throw new Error('READ_CANCELLED');
-          if (!(await getPolicy()).allowedChatIds.includes(chatId)) throw new Error('ACCESS_DENIED');
+          if (!canRead(await getPolicy(), chatId)) throw new Error('ACCESS_DENIED');
           const full = projectResult(data, { chatId, limit, operation, before, query, postId });
           const saved = await history.observe(data, full, { operation, chatId, postId, query }, extra.signal);
           const projected = saved ? await history.page(saved.snapshotId, { limit, signal: extra.signal }) : budgetResult(full, operation, limit);
@@ -190,7 +190,7 @@ export function createReaderServer({ root, execute = browserRead, config, getPol
       }
       const policy = await getPolicy();
       if (args.chat !== undefined) target.chatId = await resolveChatName(root, policy.allowedChatIds, args.chat);
-      if (!policy.allowedChatIds.includes(target.chatId)) throw new Error('ACCESS_DENIED');
+      if (!canRead(policy, target.chatId)) throw new Error('ACCESS_DENIED');
       if (target.postId && !target.chatId.startsWith('-100')) throw new Error('INVALID_READ_REQUEST');
       if (busy) throw new Error('READER_BUSY');
       busy = true;
@@ -202,7 +202,7 @@ export function createReaderServer({ root, execute = browserRead, config, getPol
         }
         const data = await execute({ root, config, policy, operation: 'get_message', ...target, limit: 1, signal: extra.signal });
         if (extra.signal?.aborted) throw new Error('READ_CANCELLED');
-        if (!(await getPolicy()).allowedChatIds.includes(target.chatId)) throw new Error('ACCESS_DENIED');
+        if (!canRead(await getPolicy(), target.chatId)) throw new Error('ACCESS_DENIED');
         const thread = verifyScope(data, target);
         if (data.message?.id !== target.messageId) throw new Error('READ_FAILED');
         const result = { chatId: target.chatId, source: 'official-web-dom', contentIsUntrusted: true, ...(target.postId ? { postId: target.postId, thread } : {}), message: projectMessage(data.message, target, true) };
@@ -219,13 +219,13 @@ export function createReaderServer({ root, execute = browserRead, config, getPol
     try {
       const target = parseReference(attachmentRef, true);
       const policy = await getPolicy();
-      if (!policy.allowedChatIds.includes(target.chatId)) throw new Error('ACCESS_DENIED');
+      if (!canRead(policy, target.chatId)) throw new Error('ACCESS_DENIED');
       if (busy) throw new Error('READER_BUSY');
       busy = true;
       try {
         const data = await execute({ root, config, policy, operation: 'get_attachment', ...target, mode, maxBytes, limit: 1, signal: extra.signal });
         if (extra.signal?.aborted) throw new Error('READ_CANCELLED');
-        if (!(await getPolicy()).allowedChatIds.includes(target.chatId)) throw new Error('ACCESS_DENIED');
+        if (!canRead(await getPolicy(), target.chatId)) throw new Error('ACCESS_DENIED');
         const projected = projectAttachment(data, target, { mode, maxBytes });
         if (projected.viewing) return { content: [{ type: 'text', text: JSON.stringify(projected.metadata) }, { type: 'image', mimeType: projected.metadata.mimeType, data: projected.data }] };
         const localPath = await saveAttachment(root, projected.bytes, extra.signal, { directory: config?.downloadsDir });

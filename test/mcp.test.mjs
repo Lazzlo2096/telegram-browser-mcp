@@ -357,7 +357,7 @@ test('native rename replaces the old label, failed refresh keeps its dated cache
 
 test('real stdio handshake advertises the same tools without reading a profile', async t => {
   const root = await mkdtemp(join(tmpdir(), 'tg-mcp-stdio-'));
-  const transport = new StdioClientTransport({ command: process.execPath, args: [fileURLToPath(new URL('../src/mcp-server.mjs', import.meta.url))], env: { TG_DATA_DIR: root }, stderr: 'pipe' });
+  const transport = new StdioClientTransport({ command: process.execPath, args: [fileURLToPath(new URL('../src/mcp-server.mjs', import.meta.url))], env: { TG_DATA_DIR: root, TG_READ_MODE: 'allowlist' }, stderr: 'pipe' });
   const client = new Client({ name: 'stdio-test', version: '1' });
   let stderr = '';
   transport.stderr?.on('data', data => { stderr += data; });

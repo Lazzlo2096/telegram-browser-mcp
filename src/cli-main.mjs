@@ -37,8 +37,8 @@ try {
     const config = loadRuntimeConfig(env);
     // The same resolved configuration supplies the policy both before and after a read.
     const getPolicy = async () => {
-      const { validateReaderPolicy } = await import('./runtime-config.mjs');
-      return validateReaderPolicy({ allowedChatIds: loadRuntimeConfig(env).allowedChatIds });
+      const { readerPolicy } = await import('./runtime-config.mjs');
+      return readerPolicy(loadRuntimeConfig(env));
     };
     if (action === 'install-browser') {
       if (config.browser === 'chrome') {
