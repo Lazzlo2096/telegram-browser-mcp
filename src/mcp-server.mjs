@@ -1,7 +1,7 @@
 // Local stdio only. Explicit numeric allowlist; no Telegram writes or general JS.
 // Native attachments may be exported to the private local sandbox, never executed.
 import { resolve } from 'node:path';
-import { loadRuntimeConfig, validateReaderPolicy, readerPolicy, canRead } from './runtime-config.mjs';
+import { loadRuntimeConfig, validateReaderPolicy, readerPolicy, canRead, canWrite } from './runtime-config.mjs';
 export { validateReaderPolicy } from './runtime-config.mjs';
 import { fileURLToPath } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -234,10 +234,13 @@ export function createReaderServer({ root, execute = browserRead, config, getPol
     } catch (error) { return fail(error, { attachmentRef, mode, maxBytes }); }
   });
   server.registerTool('send_message', {
-    description: 'Send one text message to the explicitly supplied numeric Telegram chat ID. The open chat identity is verified before sending. No recipient allowlist applies. Do not retry automatically if submission is uncertain.',
+    description: 'Send one text message to the explicitly supplied numeric Telegram chat ID, subject to TG_WRITE_MODE and TG_WRITE_ALLOWED_CHAT_IDS. The open chat identity is verified before sending. Do not retry automatically if submission is uncertain.',
     inputSchema: z.object({ chatId: z.string().regex(peerPattern), text: z.string().min(1).max(4096).refine(t => !!t.trim()) }).strict(),
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
   }, async ({ chatId, text }) => {
+    try {
+      if (!canWrite(config ?? loadRuntimeConfig(), chatId)) return { isError: true, content: [{ type: 'text', text: 'WRITE_NOT_AUTHORIZED' }] };
+    } catch { return { isError: true, content: [{ type: 'text', text: 'WRITE_NOT_AUTHORIZED' }] }; }
     if (busy) return { isError: true, content: [{ type: 'text', text: 'READER_BUSY' }] };
     busy = true;
     let harness;

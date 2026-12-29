@@ -1,5 +1,13 @@
 # Telegram Browser MCP
 
+Sending uses `TG_WRITE_MODE` (`all` by default, or `allowlist`). In allowlist mode, `TG_WRITE_ALLOWED_CHAT_IDS` is a comma-separated list of numeric chat IDs. An empty list denies all sends. Read and write permissions are independent.
+
+```toml
+[mcp_servers.telegram-browser.env]
+TG_WRITE_MODE = "allowlist"
+TG_WRITE_ALLOWED_CHAT_IDS = "8816049865,8616558744"
+```
+
 Local read configuration uses `TG_READ_MODE=all` by default, allowing reads of any accessible chat by numeric ID. Set `TG_READ_MODE=allowlist` to require membership in `TG_READ_ALLOWED_CHAT_IDS`. In all mode, collection requires explicit `chatIds` so it does not silently scan the entire account. Sending is independent of this setting.
 
 The local `send_message` tool accepts `chatId` and `text`. Sending is available to any chat accessible to the logged-in account, independently of `TG_READ_ALLOWED_CHAT_IDS`, which still controls reads. The tool verifies the open chat ID before submitting. If submission is uncertain, check Telegram before retrying to avoid duplicates.

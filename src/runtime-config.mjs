@@ -4,7 +4,7 @@ import { realpathSync } from 'node:fs';
 import { isAbsolute, join, win32, posix } from 'node:path';
 import { normalizeProxy } from './proxy-config.mjs';
 
-const settings = new Set(['TG_READ_MODE', 'TG_READ_ALLOWED_CHAT_IDS', 'TG_PROXY', 'TG_PROXY_USERNAME', 'TG_PROXY_PASSWORD', 'TG_BROWSER', 'TG_DATA_DIR', 'TG_PROFILE_DIR', 'TG_DOWNLOADS_DIR']);
+const settings = new Set(['TG_READ_MODE', 'TG_READ_ALLOWED_CHAT_IDS', 'TG_WRITE_MODE', 'TG_WRITE_ALLOWED_CHAT_IDS', 'TG_PROXY', 'TG_PROXY_USERNAME', 'TG_PROXY_PASSWORD', 'TG_BROWSER', 'TG_DATA_DIR', 'TG_PROFILE_DIR', 'TG_DOWNLOADS_DIR']);
 // --config is an isolation boundary: omitted TG_* settings MUST use defaults,
 // never accidental values inherited from another harness/project or the OS.
 export function mcpEntryEnvironment(entry, inherited = process.env) {
@@ -47,6 +47,15 @@ export function loadRuntimeConfig(env = process.env) {
   if (!['chromium', 'chrome'].includes(browser)) throw new Error('INVALID_CONFIGURATION');
   const readMode = env.TG_READ_MODE ?? 'all';
   if (!['all', 'allowlist'].includes(readMode)) throw new Error('INVALID_CONFIGURATION');
+  const writeMode = env.TG_WRITE_MODE ?? 'all';
+  if (!['all', 'allowlist'].includes(writeMode)) throw new Error('INVALID_CONFIGURATION');
+  let writeAllowedChatIds = [];
+  if (env.TG_WRITE_ALLOWED_CHAT_IDS !== undefined && env.TG_WRITE_ALLOWED_CHAT_IDS !== '') {
+    try {
+      if (typeof env.TG_WRITE_ALLOWED_CHAT_IDS !== 'string') throw new Error();
+      writeAllowedChatIds = validateReaderPolicy({ allowedChatIds: env.TG_WRITE_ALLOWED_CHAT_IDS.split(',').map(id => id.trim()) }).allowedChatIds;
+    } catch { throw new Error('WRITE_NOT_AUTHORIZED'); }
+  }
   let allowedChatIds = [];
   if (env.TG_READ_ALLOWED_CHAT_IDS !== undefined && env.TG_READ_ALLOWED_CHAT_IDS !== '') {
     if (typeof env.TG_READ_ALLOWED_CHAT_IDS !== 'string') throw new Error('READ_NOT_AUTHORIZED');
@@ -58,7 +67,7 @@ export function loadRuntimeConfig(env = process.env) {
       ...(env.TG_PROXY_USERNAME !== undefined ? { username: env.TG_PROXY_USERNAME } : {}),
       ...(env.TG_PROXY_PASSWORD !== undefined ? { password: env.TG_PROXY_PASSWORD } : {}) });
   }
-  return { dataDir, profileDir: directory(env.TG_PROFILE_DIR, join(dataDir, 'profile-' + browser)), downloadsDir: directory(env.TG_DOWNLOADS_DIR, defaults.downloadsDir), browser, proxy, allowedChatIds, readMode };
+  return { dataDir, profileDir: directory(env.TG_PROFILE_DIR, join(dataDir, 'profile-' + browser)), downloadsDir: directory(env.TG_DOWNLOADS_DIR, defaults.downloadsDir), browser, proxy, allowedChatIds, readMode, writeMode, writeAllowedChatIds };
 }
 
 export function readerPolicy(config) {
@@ -67,4 +76,8 @@ export function readerPolicy(config) {
 }
 export function canRead(policy, id) {
   return typeof id === 'string' && /^-?[1-9]\d{0,19}$/.test(id) && (policy.readMode === 'all' || policy.allowedChatIds.includes(id));
+}
+export function canWrite(config, id) {
+  return typeof id === 'string' && /^-?[1-9]\d{0,19}$/.test(id) &&
+    (config.writeMode === 'all' || (config.writeMode === 'allowlist' && config.writeAllowedChatIds.includes(id)));
 }
