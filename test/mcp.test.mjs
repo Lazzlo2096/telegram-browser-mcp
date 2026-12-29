@@ -363,7 +363,7 @@ test('real stdio handshake advertises the same tools without reading a profile',
   transport.stderr?.on('data', data => { stderr += data; });
   t.after(async () => { await client.close(); await rm(root, { recursive: true, force: true }); });
   await client.connect(transport);
-  assert.equal((await client.listTools()).tools.length, 10);
+  assert.equal((await client.listTools()).tools.length, 11);
   const denied = await client.callTool({ name: 'get_recent_messages', arguments: { chatId: '321' } });
   assert.equal(denied.content[0].text, 'READ_NOT_AUTHORIZED');
   assert.equal(stderr, '');
@@ -425,12 +425,12 @@ test('MCP serializes browser work and immediately observes a changed ID list on 
   assert.equal((await client.callTool({ name: 'get_recent_messages', arguments: { chatId: '321' } })).content[0].text, 'ACCESS_DENIED');
 });
 
-test('exactly ten read-only tools advertise no resources, prompts, logging or extra arguments', async t => {
+test('tools advertise write capability only for send_message', async t => {
   const { client } = await fixture(t);
   const result = await client.listTools();
-  assert.deepEqual(result.tools.map(x => x.name).sort(), ['collect_messages', 'get_attachment', 'get_history', 'get_message', 'get_message_context', 'get_post_comments', 'get_recent_messages', 'list_allowed_chats', 'resolve_chat', 'search_messages']);
+  assert.deepEqual(result.tools.map(x => x.name).sort(), ['collect_messages', 'get_attachment', 'get_history', 'get_message', 'get_message_context', 'get_post_comments', 'get_recent_messages', 'list_allowed_chats', 'resolve_chat', 'search_messages', 'send_message']);
   for (const tool of result.tools) {
-    assert.equal(tool.annotations.readOnlyHint, true);
+    assert.equal(tool.annotations.readOnlyHint, tool.name !== 'send_message');
     assert.equal(tool.annotations.destructiveHint, false);
     assert.equal(tool.inputSchema.additionalProperties, false);
   }

@@ -1,5 +1,7 @@
 # Telegram Browser MCP
 
+The local `send_message` tool accepts `chatId` and `text`. Sending is available to any chat accessible to the logged-in account, independently of `TG_ALLOWED_CHAT_IDS`, which still controls reads. The tool verifies the open chat ID before submitting. If submission is uncertain, check Telegram before retrying to avoid duplicates.
+
 Unofficial local **read-only MCP for Telegram Web A**: selected chats, history, native search, post comments, photos/files, deterministic multi-chat collection, message context and persistent local conversation history. No Telegram API registration. Your authorized dedicated browser profile stays on your computer.
 
 Version **0.8.3**, MIT licensed, source distribution only. The 0.8.1 reader has Windows real-account coverage; public releases add a sanitized CLI bootstrap, documentation and strict rejection of unsupported timestamp locales. [CI](https://github.com/mishkidreams/telegram-browser-mcp/actions) exercises synthetic fixtures on Windows, Ubuntu and macOS; check the actual run status. Synthetic CI is not real-account or human-login validation on Linux/macOS. This is a DOM-based adapter, not a promise that every changing Telegram layout works. Service permissions and participant privacy/consent remain the operator’s responsibility.
