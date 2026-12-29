@@ -26,7 +26,7 @@ Separately, the local Windows full suite passed 213 tests with 3 environment/pla
 
 ## Requirements
 
-Node.js 22+, Git, an explicit supported proxy, and a desktop/display for the one-time local login. Normal reads are headless. Each computer gets its own login; no Telegram app API keys or Pi extension are required.
+Node.js 22+, Git, and a desktop/display for the one-time local login. A proxy is optional. Normal reads are headless. Each computer gets its own login; no Telegram app API keys or Pi extension are required.
 
 ## Install
 
@@ -73,7 +73,7 @@ Those IDs are synthetic examples. For Pi, put the entry in `~/.pi/agent/mcp.json
 
 Direct launch without `--config` also supports ordinary process environment, for clients that cannot keep a readable MCP JSON; that mode necessarily inherits the process environment. Use `--config` when isolation is important.
 
-Only the proxy and allowed list are needed for actual reads. Empty/missing IDs deny reading, not setup lookup. Reconnect/reload after changing settings; no per-call/session consent wizard and no hidden policy file. This is the browser reader, not the abandoned Telegram-API server; do not configure both for this package.
+Only the allowed list is needed for actual reads. Omit `TG_PROXY` to use the browser's default network connection. An explicitly configured proxy is validated and never falls back to direct access. Empty/missing IDs deny reading, not setup lookup. Reconnect/reload after changing settings; no per-call/session consent wizard and no hidden policy file. This is the browser reader, not the abandoned Telegram-API server; do not configure both for this package.
 
 ## Add chats by @username, not experimental settings
 

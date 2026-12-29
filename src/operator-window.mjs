@@ -21,7 +21,7 @@ export async function openOperatorWindow({ profileDir, viewerUrl, browser = 'chr
       env: { ...process.env, DEBUG: '', PWDEBUG: '', CHROME_LOG_FILE: '' },
     });
     // The operator frontend is local-only. The separate real Telegram context
-    // keeps its configured mandatory proxy; do not change that connection.
+    // uses its own configured network settings independently of this viewer.
     const assets = new Set(['/', '/viewer.js', '/viewer.css']);
     await context.route('**/*', route => {
       const request = route.request();

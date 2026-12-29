@@ -25,7 +25,7 @@ export const validateProxy = normalizeProxy;
 
 export async function startHarness({ mode, profileDir, proxy, browser = 'chromium', timeoutMs = 15 * 60_000, readPolicy }) {
   if (!['chromium', 'chrome'].includes(browser) || !['fixture', 'telegram'].includes(mode) || !isAbsolute(profileDir) || !Number.isInteger(timeoutMs) || timeoutMs < 50 || timeoutMs > 30 * 60_000) throw new Error('INVALID_CONFIGURATION');
-  if (mode === 'telegram') proxy = validateProxy(proxy);
+  if (mode === 'telegram' && proxy !== undefined) proxy = validateProxy(proxy);
   await mkdir(profileDir, { recursive: true });
   let lease;
   try { lease = await open(profileDir + '.owner', 'wx'); } catch { throw new Error('PROFILE_BUSY'); }
@@ -121,7 +121,7 @@ export async function startHarness({ mode, profileDir, proxy, browser = 'chromiu
   try {
     await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
     port = server.address().port;
-    context = await chromium.launchPersistentContext(profileDir, { channel: browser, headless: true, chromiumSandbox: true, viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 1, acceptDownloads: false, ignoreHTTPSErrors: false, ...(mode === 'telegram' ? { proxy } : {}), args: ['--disable-quic', '--force-webrtc-ip-handling-policy=disable_non_proxied_udp'], env: { ...process.env, DEBUG: '', PWDEBUG: '', CHROME_LOG_FILE: '' } });
+    context = await chromium.launchPersistentContext(profileDir, { channel: browser, headless: true, chromiumSandbox: true, viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 1, acceptDownloads: false, ignoreHTTPSErrors: false, ...(mode === 'telegram' && proxy ? { proxy } : {}), args: ['--disable-quic', '--force-webrtc-ip-handling-policy=disable_non_proxied_udp'], env: { ...process.env, DEBUG: '', PWDEBUG: '', CHROME_LOG_FILE: '' } });
     page = context.pages()[0] ?? await context.newPage();
     page.on('dialog', dialog => void dialog.dismiss().catch(() => {}));
     if (mode === 'fixture') {

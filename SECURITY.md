@@ -16,7 +16,7 @@ Personal MCP configuration contains your allowed chat IDs, paths and possibly pr
 
 Server errors use fixed codes rather than raw browser/proxy exceptions. The supported CLI first clears inherited DEBUG, DEBUG_FILE, PWDEBUG/PWDEBUGIMPL, their recognized npm aliases and CHROME_LOG_FILE in its own process, before dynamically loading Playwright. This also prevents diagnostic files being opened during module initialization. Use this entry point; importing internal modules directly is not that sanitized launch path. Never capture HAR, screenshots or traces against authenticated sessions. External instrumentation, modified runtimes and unrelated same-user diagnostics remain outside this interface’s control.
 
-Read outputs consumed by a model reach its provider. A proxy does not change that privacy fact. Proxy is explicit; no direct-network fallback or automatic rotation. No stealth patches, paid CAPTCHA solvers, challenge bypasses or copied browser tokens.
+Read outputs consumed by a model reach its provider. A proxy does not change that privacy fact. When `TG_PROXY` is omitted, the browser uses its default network connection. An explicitly configured proxy is validated; there is no direct-network fallback or automatic rotation. No stealth patches, paid CAPTCHA solvers, challenge bypasses or copied browser tokens.
 
 ## Release gate
 
